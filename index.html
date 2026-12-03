@@ -495,7 +495,13 @@ if(!S.plan)S.plan={};
 if(!S.rest)S.rest=[];
 if(!S.wn)S.wn={};
 if(!S.vol)S.vol={w:100,r:100};
-function applyTheme(){const l=S.theme==='light';document.documentElement.dataset.th=l?'light':'dark';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#f2f4f7':'#0a0c0f'}
+let BG=null,bgUrl='';
+function bgOn(){try{if(S.bg===false)return bgOff();if(!BG){const n=8000,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);bgUrl=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));BG=new Audio(bgUrl);BG.loop=true;
+ try{if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:'Training',artist:'Timer in corso'});navigator.mediaSession.setActionHandler('pause',()=>{const p=document.getElementById('tp');if(p&&!T.paused)p.click()});navigator.mediaSession.setActionHandler('play',()=>{const p=document.getElementById('tp');if(p&&T.paused)p.click()})}}catch(_){}}
+ if(BG.paused)BG.play().catch(()=>{})}catch(_){}}
+function bgOff(){try{if(BG&&!BG.paused)BG.pause()}catch(_){}}
+function applyDim(){let d=document.getElementById('dim');if(!d){d=document.createElement('div');d.id='dim';d.style.cssText='position:fixed;inset:0;background:#000;pointer-events:none;z-index:99999;transition:opacity .3s';document.body.appendChild(d)}d.style.opacity=S.dim?'.72':'0'}
+function applyTheme(){try{applyDim()}catch(_){}const l=S.theme==='light';document.documentElement.dataset.th=l?'light':'dark';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=l?'#f2f4f7':'#0a0c0f'}
 applyTheme();
 // Azzeramento una tantum dello storico: toglie ogni allenamento registrato (anche dal cloud)
 const WIPE='w1';let wipeNow=false;
@@ -619,6 +625,7 @@ const T={q:[],i:-1,t0:0,paused:false,pt:0,warn:99,
   draw(){
     const p=this.cur(),box=$('#timer');
     box.className=p?p.kind:'idle';
+    try{if(p)bgOn();else bgOff()}catch(_){}
     try{const tr=$('#trem');if(p&&p.str){const e3=(this.paused?this.pt:Date.now())-this.t0,left=Math.max(0,Math.ceil((p.tot-p.pre-Math.min(e3,p.dur))/1000));tr.hidden=false;tr.textContent='Rimasti '+Math.floor(left/60)+'\u2032'+pad(left%60)+'\u2033'}else tr.hidden=true}catch(x){}
     try{const tt=$('#ttop');if(p&&view!=='sess'){const e2=(this.paused?this.pt:Date.now())-this.t0;tt.className=p.kind;tt.hidden=false;tt.textContent=(p.st||(p.kind==='work'?'LAVORO':'RIPOSO'))+' · '+(p.dir==='down'?fmt(p.dur-e2):fmt(e2))+(this.paused?' · IN PAUSA':'')}else tt.hidden=true}catch(x){}
     if(!p){
@@ -913,7 +920,7 @@ function barsHtml(){
 function vSet(){
   let h='';
   const vv=S.vol||{w:100,r:100};
-  h+='<h2 class="sec">Tema</h2><section class="card"><div style="display:flex;gap:10px"><button class="btn" style="flex:1'+(S.theme!=='light'?';border-color:var(--txt)':'')+'" data-act="theme" data-v="dark">Scuro</button><button class="btn" style="flex:1'+(S.theme==='light'?';border-color:var(--txt)':'')+'" data-act="theme" data-v="light">Chiaro</button></div></section>';
+  h+='<h2 class="sec">Tema</h2><section class="card"><div style="display:flex;gap:10px"><button class="btn" style="flex:1'+(S.theme!=='light'?';border-color:var(--txt)':'')+'" data-act="theme" data-v="dark">Scuro</button><button class="btn" style="flex:1'+(S.theme==='light'?';border-color:var(--txt)':'')+'" data-act="theme" data-v="light">Chiaro</button></div><button class="btn" style="width:100%;margin-top:10px'+(S.bg===false?'':';border-color:var(--txt)')+'" data-act="bg">Timer con schermo bloccato · '+(S.bg===false?'OFF':'ON')+'</button><p class="mut" style="margin:8px 0 0;font-size:12px;text-transform:none">Tiene vivo il timer in secondo piano con un audio silenzioso. Può mettere in pausa la musica di altre app.</p><button class="btn" style="width:100%;margin-top:10px'+(S.dim?';border-color:var(--txt)':'')+'" data-act="dim">Luminosità minima · '+(S.dim?'ON':'OFF')+'</button><p class="mut" style="margin:8px 0 0;font-size:12px;text-transform:none">Scurisce lo schermo dell\u2019app per risparmiare batteria. Non cambia la luminosità del telefono.</p></section>';
   h+='<h2 class="sec">Impostazioni audio</h2><section class="card">'
    +'<label class="vol">Volume<input type="range" min="0" max="100" step="5" value="'+(vv.w??100)+'" data-vol="w"><b>'+(vv.w??100)+'%</b></label>'
    +'<button class="btn" data-act="voltest" style="width:100%;margin-top:8px">Prova la voce</button></section>';
@@ -1995,6 +2002,8 @@ $('#view').addEventListener('click',e=>{
     else if(!delWk(s))return;
     normSw();save();render()}}
   else if(act==='wk-pick'){addPick=!addPick;render()}
+  else if(act==='bg'){S.bg=S.bg===false;if(S.bg===false)bgOff();else if(T.cur())bgOn();save();render()}
+  else if(act==='dim'){S.dim=!S.dim;applyDim();save();render()}
   else if(act==='theme'){S.theme=b.dataset.v==='light'?'light':'dark';applyTheme();save();render()}
   else if(act==='voltest'){say('Lavora','w');setTimeout(()=>say('Riposo','r'),1200)}
   else if(act==='sess-ed'){const s=b.dataset.s;confirmEdit();view='plan';schEd=false;addPick=false;schOpen='__w';wkOnly=s;if(PLAN[s]&&!S.plan[s]){S.plan[s]=JSON.parse(JSON.stringify(PLAN[s]));PLAN[s]=S.plan[s]}editSess=s;planOpen=s;render();scrollTo(0,0)}
