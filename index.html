@@ -394,7 +394,7 @@ input,textarea,select{-webkit-user-select:text;user-select:text}
 
 <div id="timer" class="idle" role="timer" aria-live="off">
   <div class="tmain">
-    <div class="tl"><div class="st" id="tst">TIMER</div><div class="lb" id="tlb">Nessuna fase attiva</div><div class="sub" id="tsub">Inizia una seduta da Prossima sessione</div></div>
+    <div class="tl"><div class="st" id="tst">TIMER</div><div class="lb" id="tlb">Nessuna fase attiva</div><div class="sub" id="tsub">Inizia una seduta da Prossima sessione</div><div class="sub" id="trem" hidden style="font-weight:600;color:var(--txt)"></div></div>
     <div class="tmw" id="tmw"><svg class="tmr" aria-hidden="true"><rect class="rt" rx="14" pathLength="100"/><rect class="rp" id="trp" rx="14" pathLength="100"/></svg><div class="tm" id="ttm">00:00</div></div>
   </div>
   <div class="tc"><button id="tp">Pausa</button><button id="tx">Stop</button></div>
@@ -619,6 +619,7 @@ const T={q:[],i:-1,t0:0,paused:false,pt:0,warn:99,
   draw(){
     const p=this.cur(),box=$('#timer');
     box.className=p?p.kind:'idle';
+    try{const tr=$('#trem');if(p&&p.str){const e3=(this.paused?this.pt:Date.now())-this.t0,left=Math.max(0,Math.ceil((p.tot-p.pre-Math.min(e3,p.dur))/1000));tr.hidden=false;tr.textContent='Rimasti '+Math.floor(left/60)+'\u2032'+pad(left%60)+'\u2033'}else tr.hidden=true}catch(x){}
     try{const tt=$('#ttop');if(p&&view!=='sess'){const e2=(this.paused?this.pt:Date.now())-this.t0;tt.className=p.kind;tt.hidden=false;tt.textContent=(p.st||(p.kind==='work'?'LAVORO':'RIPOSO'))+' · '+(p.dir==='down'?fmt(p.dur-e2):fmt(e2))+(this.paused?' · IN PAUSA':'')}else tt.hidden=true}catch(x){}
     if(!p){
       $('#tst').textContent='TIMER';
@@ -1071,12 +1072,12 @@ function getStr(){if(!Array.isArray(S.str))S.str=STR_DEF.map(x=>({n:x[0],d:x[1]}
 function vStr(){
   const L=getStr();
   let h='<h2 class="sec">Stretching</h2>';
-  h+='<button class="go" data-act="str-go" style="margin:10px 0">AVVIA</button>';
+  {const tt=L.reduce((z,x)=>z+x.d,0);h+='<button class="go" data-act="str-go" style="margin:10px 0">AVVIA'+(tt?' \u00b7 '+Math.floor(tt/60)+'\u2032'+pad(tt%60)+'\u2033':'')+'</button>'}
   L.forEach((x,k)=>{
-    if(strEd){h+=(k===0?'<div id="strl">':'')+'<div class="wrow" data-ix="'+k+'"><button class="dg" data-sdrag="1" aria-label="Trascina per spostare">≡</button><span class="wn">'+esc(x.n)+'</span><span class="mut">'+x.d+'″</span></div>'+(k===L.length-1?'</div>':'');return}
-    h+='<section class="card"><button data-act="str-el" data-i="'+k+'" style="all:unset;box-sizing:border-box;width:100%;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><b style="text-transform:uppercase">'+esc(x.n)+'</b><span class="mut">'+x.d+'″</span></button>';
-    if(strOpen===k)h+='<div class="seq fit" style="margin-top:10px">'+[3,30,45,60].map(d=>'<button class="chip'+(x.d===d?' cur':'')+'" data-act="str-d" data-i="'+k+'" data-d="'+d+'">'+d+'″</button>').join('')+'</div>';
-    h+='</section>';
+    if(strEd){const op=strOpen===k;h+=(k===0?'<div id="strl">':'')+'<div class="wrow'+(op?' sop':'')+'" data-ix="'+k+'" style="'+(op?'flex-wrap:wrap':'')+'"><button class="dg" data-sdrag="1" aria-label="Trascina per spostare">≡</button><span class="wn" data-act="str-el" data-i="'+k+'" style="cursor:pointer">'+esc(x.n)+'</span><span class="mut" data-act="str-el" data-i="'+k+'" style="cursor:pointer">'+x.d+'″</span>'
+      +(op?'<div style="flex-basis:100%;display:flex;flex-direction:column;gap:10px;margin-top:6px"><input class="in" data-sname="'+k+'" maxlength="40" value="'+esc(x.n)+'" placeholder="Nome esercizio" style="width:100%;margin:0"><div class="seq fit">'+[30,45,60].map(d=>'<button class="chip'+(x.d===d?' cur':'')+'" data-act="str-d" data-i="'+k+'" data-d="'+d+'">'+d+'″</button>').join('')+'</div></div>':'')
+      +'</div>'+(k===L.length-1?'</div>':'');return}
+    h+='<section class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b style="text-transform:uppercase">'+esc(x.n)+'</b><span class="mut">'+x.d+'″</span></div></section>';
   });
   if(strAdd&&!strEd)h+='<section class="card"><input class="in" id="stradd" maxlength="40" placeholder="Nome esercizio" style="width:100%;margin:0 0 10px"><button class="btn pri" data-act="str-addok" style="width:100%">Salva</button></section>';
   h+='<div class="row2" style="margin-top:6px"><button class="btn'+(strAdd&&!strEd?' pri':'')+'" data-act="str-add">AGGIUNGI</button><button class="btn'+(strEd?' pri':'')+'" data-act="str-ed">'+(strEd?'FINE':'MODIFICA')+'</button></div>';
@@ -1265,7 +1266,7 @@ function runCharts(){
    +'<div class="eyebrow" style="margin-top:14px">Distanza (km)</div>'
    +lineSvg(rs.map(e=>({d:e.d,v:e.run.km})),v=>String(+v.toFixed(2)),'Distanza nel tempo')+'</section>';
 }
-let histSel='',histGrp='',pickOpts={g:[],e:[]};
+let histSel='',histGrp='',histRun='Aerobica',pickOpts={g:[],e:[],r:[]};
 function vHist(){
   const logs=S.log.filter(e=>e.s!=='Pausa').sort((a,b)=>b.ts-a.ts);
   const names=[];Object.keys(PLAN).forEach(k=>PLAN[k].forEach(p=>{if(p.e&&p.m&&!names.includes(p.e))names.push(p.e)}));S.log.forEach(e=>(e.ex||[]).forEach(x=>{if(x.sets&&x.sets.length&&!names.includes(x.n))names.push(x.n)}));
@@ -1276,7 +1277,7 @@ function vHist(){
   if(!grps.includes(histGrp))histGrp='';
   const allN=names.slice();names.splice(0,names.length,...allN.filter(n=>histGrp&&gOf(n)===histGrp));
   if(!names.includes(histSel))histSel='';
-  let h=vCal()+'<h2 class="sec">Progressione carichi</h2><section class="card">';
+  let h=vCal()+'<h2 class="sec">Progressione pesi</h2><section class="card">';
   if(grps.length){
     pickOpts={g:grps,e:names};
     h+='<button class="in pick'+(histGrp?'':' ph')+'" id="hgrp" data-act="pick" data-w="g" style="margin-bottom:8px">'+esc(histGrp||'Gruppo muscolare')+'</button>'
@@ -1289,10 +1290,12 @@ function vHist(){
     }
   }
   h+='</section>';
-  const runs=logs.filter(e=>e.run&&(!e.run.ty||e.run.ty==='Aerobica'));
+  const runs=logs.filter(e=>e.run&&(e.run.ty||'Aerobica')===histRun);
   const rp=[...runs].filter(e=>e.run.km>0&&e.run.min>0).sort((x,y)=>x.ts-y.ts);
   const paceF=v=>{v=-v;let m=Math.floor(v),s=Math.round((v-m)*60);if(s===60){m++;s=0}return m+'′ '+pad(s)+'″'};
-  h+='<h2 class="sec prog" style="font-size:min(13px,2.9vw)">Progressione corsa aerobica</h2><section class="card">'
+  h+='<h2 class="sec prog" style="font-size:min(13px,2.9vw)">Progressione corsa</h2><section class="card">'
+   +(pickOpts.r=CTY,'<button class="in pick" data-act="pick" data-w="r" style="margin-bottom:8px">'+esc(histRun)+'</button>')
+   +(rp.length?'<div class="eyebrow">Ritmo medio (/km)</div>'+lineSvg(rp.map(e=>({d:e.d,v:e.run.min/e.run.km})),v=>{let m=Math.floor(v),s2=Math.round((v-m)*60);if(s2===60){m++;s2=0}return m+'\u2032 '+pad(s2)+'\u2033'},'Ritmo nel tempo')+'<div style="height:10px"></div>':'<p class="mut">Nessuna corsa registrata per questo tipo.</p>')
    +'<div class="tw"><table class="prc"><tr><th>Giorno</th><th>Tempo</th><th>Distanza</th><th>Ritmo</th><th>Velocità</th></tr>'
    +runs.map(e=>'<tr><td>'+dshort(e.d)+'</td><td>'+e.run.min+'′</td><td>'+(e.run.km?e.run.km+' KM':'—')+'</td><td>'+esc(e.run.pace||'—')+'</td><td>'+(speedOf(parseFloat(e.run.km),parseFloat(e.run.min)).replace(' km/h',' kmh')||'—')+'</td></tr>').join('')+'</table></div></section>';
   return h+vBody()+weekSummary();
@@ -1777,7 +1780,7 @@ function schedaLines(cur,only){
     const pl=PLAN[s];
     if(pl)pl.forEach(p=>{
       const nm=p.e||'Esercizio';
-      if(p.m==='Corsa')L.push({t:'- '+nm+' (Corsa) | '+(p.d?Math.floor(p.d/60)+"'"+pad(p.d%60)+'"':'-')+(p.km?' | '+p.km+' km':''),s:10,gap:3});
+      if(p.m==='Corsa')L.push({t:'- '+nm+' (Corsa \u00b7 '+ctOf(p.ct)+')',s:10,gap:3});
       else if(p.m==='Atletica')L.push({t:'- '+nm+' (Atletica) | '+p.s+' x '+(p.w||'-')+'" | rec '+rec(p.r),s:10,gap:3});
       else L.push({t:'- '+nm+(p.m?' (Pesi - '+p.m+')':'')+' | '+p.s+' x '+(p.rg||'-')+' | rec '+rec(p.r)+(p.kg?' | peso '+p.kg:''),s:10,gap:3});
     });
@@ -1909,7 +1912,7 @@ $('#view').addEventListener('click',e=>{
   else if(act==='str-back'){strPage=false;render();scrollTo(0,0)}
   else if(act==='str-el'){strOpen=strOpen===i?-1:i;render()}
   else if(act==='str-d'){const L=getStr();if(L[i]){L[i].d=+b.dataset.d;save()}render()}
-  else if(act==='str-go'){if(a){toast('Hai già una sessione in corso');return}const L=getStr();if(!L.length){toast('Nessun esercizio');return}ac();wake();T.run(L.map((x,k)=>({kind:'work',dir:'down',dur:x.d*1000,st:'LAVORA',say:k?x.n:false,label:x.n,sub:'Stretching '+(k+1)+'/'+L.length+(k<L.length-1?' · prossimo: '+L[k+1].n:'')})));say(L[0].n,'w');render()}
+  else if(act==='str-go'){if(a){toast('Hai già una sessione in corso');return}const L=getStr();if(!L.length){toast('Nessun esercizio');return}ac();wake();const TOT=L.reduce((z,x)=>z+x.d*1000,0);let PRE=0;T.run(L.map((x,k)=>{const pre=PRE;PRE+=x.d*1000;return{str:1,pre,tot:TOT,kind:'work',dir:'down',dur:x.d*1000,st:'LAVORA',say:k?x.n:false,label:x.n,sub:'Stretching '+(k+1)+'/'+L.length+(k<L.length-1?' · prossimo: '+L[k+1].n:'')}}));say(L[0].n,'w');render()}
   else if(act==='setseq'){S.seq=S.nxt=i;save();render()}
   else if(act==='mic'){startDict(i)}
   else if(act==='ck'&&a){
@@ -2121,9 +2124,9 @@ $('#view').addEventListener('input',e=>{
   else if(f==='w'){p.w=Math.max(0,parseInt(V)||0)}
   else if(f==='wm'||f==='ws'){const q=t.closest('.rcv').querySelectorAll('input');p.w=Math.max(0,(parseInt(q[0].value)||0)*60+(parseInt(q[1].value)||0));const sb=t.closest('.srs');if(sb)sb.querySelectorAll('.rcv').forEach(r=>{if(r!==t.closest('.rcv')){const z=r.querySelectorAll('input');z[0].value=Math.floor(p.w/60);z[1].value=pad(p.w%60)}})}
   else if(f==='km'){p.km=(String(V).match(/\d+(?:[.,]\d+)?/)||[''])[0]}
-  else if(f==='ty'){const was=tyOf(p);if(V!==was){if(V==='Corsa'){if(was==='Pesi')p.gr=p.m;p.ty='';p.m='Corsa';p.d=p.d||1800}else if(V==='Atletica'){if(was==='Pesi')p.gr=p.m;p.ty='';p.m='Atletica';p.s=p.s||3;p.w=p.w||30;p.r=p.r||60}else{p.m=GR_PESI.includes(p.gr)?p.gr:'';p.ty='Pesi';if(!p.rg)p.rg='8-10'}save();render();return}}
+  else if(f==='ty'){const was=tyOf(p);if(V!==was){if(V==='Corsa'){if(was==='Pesi')p.gr=p.m;p.ty='';p.m='Corsa';p.d=0}else if(V==='Atletica'){if(was==='Pesi')p.gr=p.m;p.ty='';p.m='Atletica';p.s=p.s||3;p.w=p.w||30;p.r=p.r||60}else{p.m=GR_PESI.includes(p.gr)?p.gr:'';p.ty='Pesi';if(!p.rg)p.rg='8-10'}save();render();return}}
   else if(f==='ct'){p.ct=ctOf(V)==='Aerobica'?'':ctOf(V);save();return}
-  else if(f==='m'){const k=x=>x==='Corsa'?1:x==='Atletica'?2:0,was=k(p.m);p.m=V;if(k(V)!==was){if(k(V)===1)p.d=p.d||1800;if(k(V)===2){p.s=p.s||3;p.w=p.w||30;p.r=p.r||60}save();render();return}}
+  else if(f==='m'){const k=x=>x==='Corsa'?1:x==='Atletica'?2:0,was=k(p.m);p.m=V;if(k(V)!==was){if(k(V)===1)p.d=0;if(k(V)===2){p.s=p.s||3;p.w=p.w||30;p.r=p.r||60}save();render();return}}
   else if(f==='lr'){p.lr=(String(V).match(/\d+(?:[.,]\d+)?/g)||[]).join('+')}
   else p[f]=V;
   save();
@@ -2192,7 +2195,7 @@ $('#view').addEventListener('input',e=>{
 });
 // Menu di scelta al centro dello schermo (gruppo muscolare / esercizio)
 function openPick(w){
-  const list=pickOpts[w]||[],cur=w==='g'?histGrp:histSel;
+  const list=pickOpts[w]||[],cur=w==='g'?histGrp:w==='r'?histRun:histSel;
   let o=document.getElementById('pk');if(o)o.remove();
   o=document.createElement('div');o.id='pk';
   o.innerHTML='<div class="pkc" role="listbox">'+(w==='e'?'<button class="pko'+(cur===''?' on':'')+'" data-v="">Tutti gli esercizi</button>':'')+list.map(x=>'<button class="pko'+(x===cur?' on':'')+'" data-v="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
@@ -2200,7 +2203,7 @@ function openPick(w){
   const esc_=e=>{if(e.key==='Escape')close()};
   o.addEventListener('click',e=>{
     const b=e.target.closest('.pko');
-    if(b){const v=b.dataset.v;if(w==='g'){histGrp=v;histSel=''}else histSel=v;close();render()}
+    if(b){const v=b.dataset.v;if(w==='g'){histGrp=v;histSel=''}else if(w==='r')histRun=v;else histSel=v;close();render()}
     else if(e.target===o)close();
   });
   document.addEventListener('keydown',esc_);
@@ -2226,6 +2229,7 @@ $('#view').addEventListener('input',e=>{
 $('#view').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.wi!=null){if(!S.wi)S.wi={};if(t.value.trim())S.wi[t.dataset.wi]=t.value;else delete S.wi[t.dataset.wi];if(editSess)editDirty=true;save()}});
 $('#view').addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.wn!=null){if(!S.wn)S.wn={};if(t.value.trim())S.wn[t.dataset.wn]=t.value;else delete S.wn[t.dataset.wn];if(editSess)editDirty=true;save()}});
 $('#view').addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.vol)return;if(!S.vol)S.vol={w:100,r:100};S.vol.w=S.vol.r=+t.value;const b=t.parentNode.querySelector('b');if(b)b.textContent=t.value+'%';save()});
+$('#view').addEventListener('input',e=>{const t=e.target;if(!t.dataset||t.dataset.sname===undefined)return;const L=getStr(),x=L[+t.dataset.sname];if(x){x.n=t.value.slice(0,40);const w=t.closest('.wrow'),n=w&&w.querySelector('.wn');if(n)n.textContent=x.n;save()}});
 $('#view').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.vol)say(t.dataset.vol==='w'?'Lavora':'Riposo',t.dataset.vol)});
 // Toccando un campo numerico il valore si seleziona tutto: si scrive subito il nuovo numero
 $('#view').addEventListener('focusin',e=>{
