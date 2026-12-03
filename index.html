@@ -1141,7 +1141,7 @@ function strengthCard(it,i){
   const done=it.sets.every(s=>s.done);
   let h='<section class="card'+(done?' complete':'')+'"><div class="ch"><div>'+muHtml(it.m)+'<h3>'+esc(it.n)+'</h3></div>'
    +'</div>'
-   +'<div class="meta">'+it.sets.length+' × '+esc(it.rg)+' · rec '+recTxt(it.r)+(it.last?' · ultima '+esc(it.last):'')+'</div>'
+   +'<div class="meta">'+it.sets.length+' × '+esc(it.rg)+' · rec '+recTxt(it.r)+(it.last?' · '+esc(it.last):'')+'</div>'
    +'<div class="cols"><span>Serie</span><span>Kg</span><span>Reps</span><span></span></div>';
   it.sets.forEach((s,j)=>{
     h+='<div class="set'+(s.done?' done':'')+'"><span class="n">'+(j+1)+'</span>'
@@ -1261,7 +1261,7 @@ function lineSvg(pts,f,lab,hh){
 function runCharts(){
   const rs=S.log.filter(e=>e.run&&(!e.run.ty||e.run.ty==='Aerobica')&&e.run.km>0).sort((a,b)=>a.ts-b.ts);
   const pace=v=>{let m=Math.floor(v),s=Math.round((v-m)*60);if(s===60){m++;s=0}return m+'′ '+pad(s)+'″'};
-  return'<h2 class="sec">Progressi · corsa</h2><section class="card"><div class="eyebrow">Ritmo medio (/km)</div>'
+  return'<h2 class="sec">Progressi · corsa</h2><section class="card"><div class="eyebrow">Ritmo medio</div>'
    +lineSvg(rs.map(e=>({d:e.d,v:e.run.min/e.run.km})),pace,'Ritmo nel tempo')
    +'<div class="eyebrow" style="margin-top:14px">Distanza (km)</div>'
    +lineSvg(rs.map(e=>({d:e.d,v:e.run.km})),v=>String(+v.toFixed(2)),'Distanza nel tempo')+'</section>';
@@ -1295,7 +1295,7 @@ function vHist(){
   const paceF=v=>{v=-v;let m=Math.floor(v),s=Math.round((v-m)*60);if(s===60){m++;s=0}return m+'′ '+pad(s)+'″'};
   h+='<h2 class="sec prog" style="font-size:min(13px,2.9vw)">Progressione corsa</h2><section class="card">'
    +(pickOpts.r=CTY,'<button class="in pick" data-act="pick" data-w="r" style="margin-bottom:8px">'+esc(histRun)+'</button>')
-   +(rp.length?'<div class="eyebrow">Ritmo medio (/km)</div>'+lineSvg(rp.map(e=>({d:e.d,v:e.run.min/e.run.km})),v=>{let m=Math.floor(v),s2=Math.round((v-m)*60);if(s2===60){m++;s2=0}return m+'\u2032 '+pad(s2)+'\u2033'},'Ritmo nel tempo')+'<div style="height:10px"></div>':'<p class="mut">Nessuna corsa registrata per questo tipo.</p>')
+   +(rp.length?'<div class="eyebrow">Ritmo medio</div>'+lineSvg(rp.map(e=>({d:e.d,v:e.run.min/e.run.km})),v=>{let m=Math.floor(v),s2=Math.round((v-m)*60);if(s2===60){m++;s2=0}return m+'\u2032 '+pad(s2)+'\u2033'},'Ritmo nel tempo')+'<div style="height:10px"></div>':'<p class="mut">Nessuna corsa registrata per questo tipo.</p>')
    +'<div class="tw"><table class="prc"><tr><th>Giorno</th><th>Tempo</th><th>Distanza</th><th>Ritmo</th><th>Velocità</th></tr>'
    +runs.map(e=>'<tr><td>'+dshort(e.d)+'</td><td>'+e.run.min+'′</td><td>'+(e.run.km?e.run.km+' KM':'—')+'</td><td>'+esc(e.run.pace||'—')+'</td><td>'+(speedOf(parseFloat(e.run.km),parseFloat(e.run.min)).replace(' km/h',' kmh')||'—')+'</td></tr>').join('')+'</table></div></section>';
   return h+vBody()+weekSummary();
