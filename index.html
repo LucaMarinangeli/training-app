@@ -1768,7 +1768,15 @@ $('#view').addEventListener('click',e=>{
     const end=()=>{d._an=null;d.style.overflow=ov};d._an.addEventListener('finish',end);d._an.addEventListener('cancel',end);
   }catch(_){d.open=!d.open}
 },true);
+let ovOn=false,ovSkip=0,ovT=0;
+const ovHas=()=>!!(document.getElementById('lps')||document.getElementById('lpc'));
+new MutationObserver(()=>{
+  if(ovHas()){if(!ovOn){ovOn=true;clearTimeout(ovT);try{history.pushState({bk:1,ov:1},'','#app')}catch(_){}}}
+  else if(ovOn){clearTimeout(ovT);ovT=setTimeout(()=>{if(ovHas()||!ovOn)return;ovOn=false;ovSkip++;try{history.back()}catch(_){ovSkip--}},200)}
+}).observe(document.body,{childList:true});
 window.addEventListener('popstate',()=>{
+  if(ovSkip>0){ovSkip--;return}
+  if(ovOn){ovOn=false;clearTimeout(ovT);['lps','lpc'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});return}
   try{const pk=document.getElementById('pk');if(pk)pk.remove();confirmEdit();
   if(navStack.length){const k=JSON.parse(navStack.pop());navRestoring=true;view=k[0];schOpen=k[1];schEd=k[2];wkOnly=k[3];strPage=k[4];addPick=false;calAdd=false;render();scrollTo(0,0);return}
   if(view==='sess'&&!schOpen&&!strPage)return;
